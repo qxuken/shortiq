@@ -12,8 +12,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/gorilla/csrf"
-
 	servertiming "github.com/mitchellh/go-server-timing"
 
 	"github.com/qxuken/short/internal/auth"
@@ -55,7 +53,9 @@ func pages(conf *config.Config, mainDb mdb.MainDb, auxDb mdb.AuxiliaryDB) func(c
 		}
 
 		r.Use(auth.CokieAuthMiddleware(conf))
-		r.Use(csrf.Protect(conf.AppSecret, csrf.ErrorHandler(templ.Handler(page.CSRFError()))))
+		csrf := http.NewCrossOriginProtection()
+		csrf.SetDenyHandler(templ.Handler(page.CSRFError(), templ.WithStatus(http.StatusForbidden)))
+		r.Use(csrf.Handler)
 
 		r.Group(authorizedRouter(conf, mainDb, auxDb))
 		r.Group(unauthorizedRouter(conf))
